@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2027 新年祝福祈福墙 · 年会大屏与抽奖</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: radial-gradient(circle at top center, #2b1318 0%, #14090c 45%, #09060a 100%);
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        /* 弹幕动画 */
+        @keyframes danmaku-move {
+            from { transform: translateX(100vw); }
+            to { transform: translateX(-120%); }
+        }
+        .danmaku-item {
+            position: absolute;
+            white-space: nowrap;
+            animation: danmaku-move linear forwards;
+            pointer-events: none;
+            z-index: 40;
+        }
+        /* 隐藏滚动条但保留滚动 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        /* 集团盛典风暗金纤细滚动条 */
+        .gala-scrollbar::-webkit-scrollbar { width: 5px; }
+        .gala-scrollbar::-webkit-scrollbar-track { background: rgba(24, 8, 12, 0.4); }
+        .gala-scrollbar::-webkit-scrollbar-thumb { background: rgba(217, 166, 72, 0.35); border-radius: 999px; }
+        .gala-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(245, 189, 82, 0.6); }
+        /* 新年背景微光与飘落金粉装饰 */
+        @keyframes cny-float {
+            0%, 100% { transform: translateY(0) scale(1) rotate(-2deg); opacity: 0.78; }
+            50% { transform: translateY(-14px) scale(1.08) rotate(2deg); opacity: 1; }
+        }
+        @keyframes cny-sparkle {
+            0%, 100% { transform: scale(0.85) opacity(0.35); opacity: 0.35; }
+            50% { transform: scale(1.25) opacity(1); opacity: 1; }
+        }
+        @keyframes cny-confetti-fall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 0; }
+            15% { opacity: 0.85; }
+            85% { opacity: 0.65; }
+            100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+        }
+        .cny-lantern {
+            animation: cny-float 4.8s ease-in-out infinite;
+        }
+        .cny-sparkle {
+            animation: cny-sparkle 2.8s ease-in-out infinite;
+        }
+        .cny-confetti {
+            position: absolute;
+            top: -20px;
+            width: 8px;
+            height: 14px;
+            border-radius: 2px;
+            animation: cny-confetti-fall linear infinite;
+            pointer-events: none;
+        }
+        /* 中奖高光闪烁 */
+        @keyframes winner-glow {
+            0%, 100% { box-shadow: 0 0 25px rgba(251, 191, 36, 0.55), 0 0 60px rgba(245, 158, 11, 0.25); }
+            50% { box-shadow: 0 0 45px rgba(251, 191, 36, 0.9), 0 0 90px rgba(245, 158, 11, 0.45); }
+        }
+        .winner-active {
+            animation: winner-glow 1.2s ease-in-out infinite;
+            border-color: #fbbf24 !important;
+        }
+        /* 全屏纯享海报模式 */
+        body.poster-fullscreen #desktop-aside,
+        body.poster-fullscreen #desktop-topbar,
+        body.poster-fullscreen #desktop-bottombar {
+            display: none !important;
+        }
+        body.poster-fullscreen #desktop-main {
+            padding: 0 !important;
+            height: 100vh !important;
+            width: 100vw !important;
+            background: #000 !important;
+        }
+        body.poster-fullscreen #poster-stage {
+            max-width: none !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            aspect-ratio: auto !important;
+            border-radius: 0 !important;
+            border: none !important;
+        }
+        /* 全屏模式下仅保留左侧灯笼与左侧文字，隐藏中间 2027 与右侧装饰 */
+        body.poster-fullscreen #cny-top-center,
+        body.poster-fullscreen #cny-top-right-lantern,
+        body.poster-fullscreen #cny-top-right-text {
+            display: none !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 弹幕层 -->
+    <div id="danmaku-layer" class="fixed inset-x-0 top-16 h-48 overflow-hidden pointer-events-none z-40"></div>
+
+    <!-- 全局轻提示 -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[100] hidden px-5 py-2.5 rounded-full bg-amber-500 text-slate-950 font-semibold text-sm shadow-2xl transition-all"></div>
+
+    <!-- ==================== 手机端扫码提交视图 (?mode=mobile) ==================== -->
+    <div id="mobile-view" class="hidden min-h-screen flex-col items-center justify-center p-5 bg-gradient-to-b from-[#2b1015] via-[#17090d] to-[#0b070c]">
+        <div class="w-full max-w-md bg-slate-900/90 border border-amber-500/30 rounded-3xl p-6 shadow-2xl backdrop-blur-md">
+            <div class="text-center mb-6">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-red-600 text-2xl shadow-lg mb-3">🧧</div>
+                <h1 class="text-2xl font-extrabold text-amber-300 tracking-wide">2027 新年写祝福</h1>
+                <p class="text-slate-400 text-xs mt-1">提交祝福即可获得大屏抽奖编号 · 每人限参与一次</p>
+            </div>
+
+            <div id="mobile-lock-banner" class="hidden mb-4 p-4 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-sm text-center">
+                ✅ 您已提交过祝福，每人仅限参与一次抽奖！
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs text-slate-300 mb-1.5 font-medium">你的昵称</label>
+                    <input id="m-name" type="text" placeholder="请输入姓名或英文名" class="w-full rounded-xl bg-slate-800/90 border border-slate-700 px-4 py-3 text-sm text-white focus:outline-none focus:border-amber-400">
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-xs text-slate-300 font-medium">新年祝福语</label>
+                        <button type="button" onclick="window.rollMobileWish()" class="text-xs text-amber-400 hover:text-amber-300 font-medium px-2 py-0.5 rounded-lg bg-amber-500/10 border border-amber-500/30">🎲 换一句</button>
+                    </div>
+                    <textarea id="m-wish" rows="4" placeholder="写下你的 2027 新年祝福..." class="w-full rounded-xl bg-slate-800/90 border border-slate-700 px-4 py-3 text-sm text-white focus:outline-none focus:border-amber-400"></textarea>
+                </div>
+                <button id="m-submit-btn" type="button" onclick="window.submitFromMobile()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 text-slate-950 font-extrabold text-sm shadow-lg transition disabled:opacity-60 disabled:cursor-not-allowed">
+                    🚀 提交祝福并获取抽奖号
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 大屏主视图（恢复经典左栏 + 右侧海报大图排版） ==================== -->
+    <div id="desktop-view" class="min-h-screen flex flex-col lg:flex-row bg-[linear-gradient(135deg,_#140609_0%,_#1e080d_48%,_#0d0407_100%)]">
+        <!-- 左侧固定边栏：现场最新祈福列表 + 底部扫码（统一黑金红磨砂质感） -->
+        <aside id="desktop-aside" class="w-full lg:w-[290px] xl:w-[320px] shrink-0 border-b lg:border-b-0 lg:border-r border-amber-500/20 bg-gradient-to-b from-[#1c080c]/95 via-[#14060a]/95 to-[#0e0407]/95 backdrop-blur-xl flex flex-col lg:h-screen lg:sticky lg:top-0 shadow-[6px_0_32px_rgba(0,0,0,0.45)] z-20">
+            <!-- 边栏头部 -->
+            <div class="px-4 py-3.5 border-b border-amber-500/20 bg-gradient-to-r from-red-950/40 to-transparent flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-amber-400 text-sm">✨</span>
+                    <span class="text-sm font-bold text-amber-50 tracking-wide">现场最新祈福</span>
+                    <span class="text-[11px] text-amber-300/80 font-mono">(<span id="participant-count">200</span>)</span>
+                </div>
+            </div>
+
+            <!-- 边栏单列滚动祝福列表 -->
+            <div id="wish-wall-grid" class="gala-scrollbar flex-1 overflow-y-auto p-3 flex flex-col gap-2.5 max-h-[300px] lg:max-h-none">
+                <!-- JS 动态渲染 200 条单列祈福卡片 -->
+            </div>
+
+            <!-- 边栏底部固定微信扫码入口 -->
+            <div onclick="window.openQrModal()" class="cursor-pointer p-3.5 border-t border-amber-500/20 bg-[#120508]/95 hover:bg-red-950/50 transition flex items-center gap-3">
+                <div class="bg-white rounded-lg p-1 shrink-0 shadow-[0_0_12px_rgba(245,158,11,0.2)]">
+                    <div id="side-qrcode"></div>
+                </div>
+                <div class="min-w-0">
+                    <div class="text-xs font-bold text-amber-100">微信扫一扫</div>
+                    <div class="text-[11px] text-amber-200/60 truncate mt-0.5">写下新年祝福，一键生成海报</div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 右侧主区域：顶部状态胶囊 + 大图海报 + 底部快捷输入条 -->
+        <main id="desktop-main" class="flex-1 flex flex-col justify-between px-4 sm:px-6 lg:px-10 pt-5 pb-6 min-w-0 relative overflow-hidden bg-[radial-gradient(ellipse_at_top,_rgba(220,38,38,0.48),_transparent_56%),radial-gradient(circle_at_88%_18%,_rgba(245,158,11,0.34),_transparent_42%),radial-gradient(circle_at_12%_82%,_rgba(185,28,28,0.38),_transparent_48%),linear-gradient(180deg,_#2b0a10_0%,_#17070b_55%,_#0d0407_100%)]">
+            <!-- 隆重版 2027 丁未羊年盛典背景装饰层（不遮挡点击与海报） -->
+            <div class="pointer-events-none absolute inset-0 overflow-hidden select-none" aria-hidden="true">
+                <!-- 顶部完整可见的金色 2027 + 丁未羊年主标题 -->
+                <div id="cny-top-center" class="absolute top-3 left-1/2 -translate-x-1/2 flex flex-col items-center z-0">
+                    <div class="flex items-center gap-3">
+                        <span class="hidden sm:inline-block h-px w-12 bg-gradient-to-r from-transparent to-amber-400/70"></span>
+                        <span class="text-xs sm:text-sm font-extrabold tracking-[0.45em] text-amber-300/90 drop-shadow-[0_0_10px_rgba(245,158,11,0.55)]">2027 丁未羊年 · 喜气洋洋</span>
+                        <span class="hidden sm:inline-block h-px w-12 bg-gradient-to-l from-transparent to-amber-400/70"></span>
+                    </div>
+                    <div class="text-[52px] sm:text-[68px] font-black tracking-[0.22em] leading-none mt-1 bg-gradient-to-b from-amber-200 via-amber-400 to-orange-500 bg-clip-text text-transparent opacity-45 drop-shadow-[0_0_24px_rgba(245,158,11,0.45)]">2027</div>
+                </div>
+
+                <!-- 顶部两侧醒目发光红灯笼（位置外移，不被海报遮挡） -->
+                <div class="cny-lantern absolute top-0 left-3 sm:left-6 flex flex-col items-center z-10">
+                    <div class="w-[2px] h-6 bg-amber-300/80 shadow-[0_0_8px_rgba(251,191,36,0.9)]"></div>
+                    <div class="text-4xl sm:text-5xl drop-shadow-[0_0_24px_rgba(239,68,68,0.95)]">🏮</div>
+                </div>
+                <div id="cny-top-right-lantern" class="cny-lantern absolute top-0 right-3 sm:right-6 flex flex-col items-center z-10" style="animation-delay: 1.2s;">
+                    <div class="w-[2px] h-8 bg-amber-300/80 shadow-[0_0_8px_rgba(251,191,36,0.9)]"></div>
+                    <div class="text-4xl sm:text-5xl drop-shadow-[0_0_24px_rgba(245,158,11,0.9)]">🏮</div>
+                </div>
+
+                <!-- 顶部左侧：极简鎏金文字标语（无边框无图标，大气融入背景） -->
+                <div class="hidden md:flex flex-col items-start leading-tight absolute top-6 left-16 xl:left-20 z-10">
+                    <span class="text-sm xl:text-base font-bold tracking-[0.28em] text-amber-200/90 drop-shadow-[0_0_10px_rgba(245,158,11,0.45)]">羊年大吉 · 鸿运当头</span>
+                    <span class="text-[10px] tracking-[0.3em] text-amber-400/60 uppercase mt-1">CI&amp;T 2027 ANNUAL PARTY</span>
+                </div>
+
+                <!-- 顶部右侧：极简鎏金文字标语（无边框无图标，留出足够间距避开按钮） -->
+                <div id="cny-top-right-text" class="hidden xl:flex flex-col items-end leading-tight absolute top-6 right-[230px] z-10">
+                    <span class="text-sm xl:text-base font-bold tracking-[0.28em] text-amber-200/90 drop-shadow-[0_0_10px_rgba(245,158,11,0.45)]">三阳开泰 · 盛世华章</span>
+                    <span class="text-[10px] tracking-[0.26em] text-amber-400/60 mt-1">凝心聚力 · 共赢未来</span>
+                </div>
+
+                <!-- 两侧羊年主题装饰：金羊徽章与祥云红包 -->
+                <div class="cny-lantern hidden md:flex flex-col items-center gap-1 absolute top-[40%] left-2 xl:left-4 z-0" style="animation-delay: 0.6s;">
+                    <div class="w-12 h-12 rounded-full bg-gradient-to-br from-amber-400/25 to-red-600/25 border border-amber-400/50 backdrop-blur-sm flex items-center justify-center text-2xl shadow-[0_0_22px_rgba(245,158,11,0.35)]">🐑</div>
+                    <span class="text-[10px] font-bold tracking-widest text-amber-300/80">羊年大吉</span>
+                </div>
+                <div class="cny-lantern hidden md:flex flex-col items-center gap-1 absolute top-[42%] right-2 xl:right-4 z-0" style="animation-delay: 1.8s;">
+                    <div class="w-12 h-12 rounded-full bg-gradient-to-br from-red-600/25 to-amber-400/25 border border-amber-400/50 backdrop-blur-sm flex items-center justify-center text-2xl shadow-[0_0_22px_rgba(239,68,68,0.4)]">🐏</div>
+                    <span class="text-[10px] font-bold tracking-widest text-amber-300/80">三阳开泰</span>
+                </div>
+
+                <!-- 底部与上方金色烟花与星芒闪烁 -->
+                <div class="cny-sparkle absolute top-20 left-20 text-3xl text-amber-300 drop-shadow-[0_0_16px_rgba(251,191,36,0.9)]">🎆</div>
+                <div class="cny-sparkle absolute top-20 right-24 text-3xl text-amber-300 drop-shadow-[0_0_18px_rgba(251,191,36,0.9)]" style="animation-delay: 0.9s;">🎆</div>
+                <div class="cny-sparkle absolute bottom-20 left-10 text-2xl text-amber-300" style="animation-delay: 1.5s;">✨</div>
+                <div class="cny-sparkle absolute bottom-24 right-12 text-2xl text-amber-300" style="animation-delay: 0.4s;">✨</div>
+
+                <!-- 右下角与左下角大号金色“羊”字与“福”字盛典暗纹 -->
+                <div class="absolute -bottom-8 -right-4 text-[180px] sm:text-[220px] font-serif font-bold text-amber-400/[0.13] leading-none drop-shadow-[0_0_30px_rgba(245,158,11,0.28)]">福</div>
+                <div class="absolute -bottom-8 -left-6 text-[170px] sm:text-[210px] font-serif font-bold text-red-500/[0.15] leading-none drop-shadow-[0_0_30px_rgba(220,38,38,0.3)]">羊</div>
+
+                <!-- 飘落的金色/红色礼花 -->
+                <div class="cny-confetti bg-amber-400/80" style="left: 12%; animation-duration: 7.5s; animation-delay: 0s;"></div>
+                <div class="cny-confetti bg-red-500/75" style="left: 26%; animation-duration: 9s; animation-delay: 1.4s;"></div>
+                <div class="cny-confetti bg-yellow-300/85" style="left: 44%; animation-duration: 8.2s; animation-delay: 2.8s;"></div>
+                <div class="cny-confetti bg-amber-500/80" style="left: 63%; animation-duration: 7.8s; animation-delay: 0.8s;"></div>
+                <div class="cny-confetti bg-red-400/80" style="left: 78%; animation-duration: 9.5s; animation-delay: 2.1s;"></div>
+                <div class="cny-confetti bg-amber-300/85" style="left: 91%; animation-duration: 8.5s; animation-delay: 3.3s;"></div>
+            </div>
+
+            <!-- 顶部右侧功能按钮 -->
+            <div id="desktop-topbar" class="relative z-10 flex items-center justify-end mb-10 sm:mb-12 min-h-[36px] pr-10 sm:pr-14">
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="window.openLotteryModal()" class="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 text-slate-950 text-xs font-bold shadow-lg transition">
+                        🎁 幸运抽奖
+                    </button>
+                </div>
+            </div>
+
+            <!-- 中央大图海报舞台 -->
+            <div id="poster-stage" class="relative z-10 w-full max-w-4xl mx-auto aspect-[16/10] sm:aspect-[16/9.5] rounded-2xl sm:rounded-3xl border border-amber-500/25 bg-slate-950 shadow-2xl overflow-hidden flex flex-col justify-between p-5 sm:p-8 transition-all duration-700">
+                <!-- 高清背景画作 + 底部暗色渐变遮罩 -->
+                <img id="poster-bg-img" src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1400&q=80" alt="poster background" class="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-80 transition-opacity duration-700">
+                <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/35"></div>
+
+                <!-- 右上角低调灰色全屏小图标 -->
+                <div class="relative z-10 flex items-center justify-end">
+                    <button id="poster-fullscreen-btn" type="button" onclick="window.togglePosterFullscreen()" title="全屏播放" class="w-8 h-8 rounded-full bg-black/25 hover:bg-black/50 text-slate-300/60 hover:text-slate-100 flex items-center justify-center text-sm transition backdrop-blur-sm">⛶</button>
+                </div>
+
+                <!-- 底部祝福文案 + 微信签名 + 右下角大号祈福编号 -->
+                <div class="relative z-10 flex items-end justify-between gap-4">
+                    <div class="flex-1 min-w-0">
+                        <blockquote id="poster-wish" class="w-full text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white leading-snug tracking-tight drop-shadow-lg mb-4">
+                            “祝大家 2027 财源滚滚，身体健康，万事胜意！”
+                        </blockquote>
+                        <div class="flex items-center gap-3">
+                            <img id="poster-avatar" src="https://api.dicebear.com/9.x/avataaars/svg?seed=User200" alt="avatar" class="w-10 h-10 rounded-full border-2 border-amber-400/80 bg-slate-900 shadow">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span id="poster-name" class="text-sm font-bold text-white">林小星</span>
+                                </div>
+                                <div class="text-[11px] text-slate-300/90 font-mono mt-0.5">
+                                    <span id="poster-time">2027-01-01 00:01</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="shrink-0 px-4 py-2 rounded-2xl bg-amber-500/20 border border-amber-400/50 backdrop-blur-sm shadow-lg">
+                        <span id="poster-code" class="text-2xl sm:text-3xl font-extrabold font-mono text-amber-300 tracking-wider">#200</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部快捷标签 + 输入生成海报条 -->
+            <div id="desktop-bottombar" class="w-full max-w-3xl mx-auto mt-6 space-y-3">
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                    <button type="button" onclick="window.quickFillWish('祝大家 2027 业绩翻倍，全员加薪！')" class="px-3.5 py-1.5 rounded-full bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs transition">✨ 业绩翻倍·全员加薪</button>
+                    <button type="button" onclick="window.quickFillWish('新的一年零 BUG 上线，星辰大海，一路长虹！')" class="px-3.5 py-1.5 rounded-full bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 text-xs transition">🚀 零BUG上线·星辰大海</button>
+                    <button type="button" onclick="window.quickFillWish('祝大家平安喜乐，万事胜意，身体健康！')" class="px-3.5 py-1.5 rounded-full bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs transition">🏮 平安喜乐·万事胜意</button>
+                    <button type="button" onclick="window.quickFillWish('烟花向星辰，所愿皆成真，2027 奔赴下一场山海！')" class="px-3.5 py-1.5 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs transition">🎆 所愿皆成真</button>
+                </div>
+
+                <div class="flex items-center gap-2 bg-[#16070a]/90 border border-amber-500/25 rounded-2xl p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.45)] backdrop-blur-md">
+                    <input id="quick-name" type="text" value="微信好友" class="w-24 sm:w-28 rounded-xl bg-[#240b10]/90 border border-amber-500/20 px-3 py-2.5 text-xs sm:text-sm text-amber-50 focus:outline-none focus:border-amber-400">
+                    <input id="quick-wish" type="text" placeholder="写下一句新年祝福，立即生成带头像的专属海报..." class="flex-1 min-w-0 bg-transparent px-2.5 py-2.5 text-xs sm:text-sm text-amber-50 placeholder-amber-200/35 focus:outline-none">
+                    <button type="button" onclick="window.submitQuickWish()" class="px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-300 via-amber-400 to-orange-500 hover:brightness-110 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shrink-0 transition">
+                        生成海报
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== 微信扫码写祝福弹窗 ==================== -->
+    <div id="qr-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="relative w-full max-w-md rounded-3xl border border-amber-500/30 bg-slate-950 p-6 shadow-2xl">
+            <button type="button" onclick="window.closeQrModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">✕</button>
+
+            <div class="text-center mb-4">
+                <h2 class="text-xl font-extrabold text-white">微信扫码写祝福</h2>
+                <p class="text-xs text-slate-400 mt-1">打开手机微信扫一扫，匿名提交新年祝福</p>
+            </div>
+
+            <div class="mx-auto w-fit bg-white rounded-2xl p-4 flex flex-col items-center shadow-lg mb-5">
+                <div id="real-qrcode"></div>
+            </div>
+
+            <div class="border-t border-slate-800 pt-4 space-y-3">
+                <div class="flex items-center justify-end">
+                    <button type="button" onclick="window.rollModalWish()" class="text-xs text-amber-400 hover:text-amber-300 px-2 py-0.5 rounded-lg bg-amber-500/10 border border-amber-500/30">🎲 换一句</button>
+                </div>
+                <textarea id="modal-wish" rows="3" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400"></textarea>
+                <button type="button" onclick="window.submitFromModal()" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-300 via-amber-400 to-orange-500 hover:brightness-110 text-slate-950 font-bold text-sm shadow-lg transition">
+                    提交生成海报
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 幸运抽奖大屏弹窗 (10秒自动倒计时) ==================== -->
+    <div id="lottery-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-4">
+        <div class="relative w-full max-w-5xl rounded-3xl border border-amber-500/40 bg-gradient-to-br from-[#230e13] via-slate-950 to-[#140a1a] p-5 sm:p-7 shadow-2xl max-h-[92vh] flex flex-col">
+            <button type="button" onclick="window.closeLotteryModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-800/90 hover:bg-slate-700 text-slate-200 flex items-center justify-center">✕</button>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pr-10">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-amber-300 tracking-wide">🎁 祈福编号大屏抽奖</h2>
+                    <p class="text-xs text-slate-400 mt-1">10 秒自动倒计时停下 · 前 7 秒高速滚动 · 最后 3 秒减速悬念</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <select id="lottery-prize" class="rounded-xl bg-slate-900 border border-amber-500/40 px-3 py-2 text-sm text-amber-200 font-semibold focus:outline-none">
+                        <option value="三等奖" selected>三等奖</option>
+                        <option value="二等奖">二等奖</option>
+                        <option value="一等奖">一等奖</option>
+                        <option value="特等奖">特等奖</option>
+                    </select>
+                    <label class="flex items-center gap-2 text-xs text-slate-300 bg-slate-900/80 border border-slate-700 rounded-xl px-3 py-2 cursor-pointer">
+                        <input id="lottery-exclude" type="checkbox" checked class="accent-amber-400">
+                        <span>排除已中奖</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1 min-h-0">
+                <!-- 左侧开奖舞台 -->
+                <div class="lg:col-span-8 flex flex-col items-center justify-center gap-5">
+                    <div id="lottery-stage" class="w-full rounded-3xl border-2 border-amber-500/30 bg-slate-950/80 p-6 sm:p-10 flex flex-col items-center justify-center text-center min-h-[260px] transition-all">
+                        <div id="lottery-badge" class="px-4 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold mb-4">准备开奖</div>
+                        <div class="flex items-center gap-4 mb-4">
+                            <img id="lottery-avatar" src="https://api.dicebear.com/9.x/avataaars/svg?seed=Lucky" alt="avatar" class="w-20 h-20 rounded-full border-2 border-amber-400 bg-slate-800 object-cover">
+                            <div class="text-left">
+                                <div id="lottery-code" class="text-4xl sm:text-5xl font-extrabold font-mono text-amber-400 tracking-wider">#---</div>
+                                <div id="lottery-name" class="text-xl font-bold text-white mt-1">等待点击开始</div>
+                            </div>
+                        </div>
+                        <p id="lottery-wish" class="text-sm sm:text-base text-slate-300 max-w-lg leading-relaxed">
+                            点击「开始抽奖」， 10 秒倒计时结束后自动定格中奖幸运儿！
+                        </p>
+                    </div>
+
+                    <button id="lottery-draw-btn" type="button" onclick="window.toggleLotteryDraw()" class="px-10 py-4 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-red-500 hover:brightness-110 text-slate-950 font-extrabold text-lg shadow-xl transition disabled:opacity-60 disabled:cursor-not-allowed">
+                        🚀 开始抽奖（10s 自动停）
+                    </button>
+                </div>
+
+                <!-- 右侧中奖名单栏 -->
+                <div class="lg:col-span-4 rounded-2xl border border-amber-500/20 bg-slate-900/75 p-4 flex flex-col min-h-[220px] max-h-[380px]">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-bold text-amber-200">🏆 中奖名单 (<span id="winner-count">0</span>)</h3>
+                        <button type="button" onclick="window.clearLotteryWinners()" class="text-xs text-slate-400 hover:text-red-300 transition">清空重抽</button>
+                    </div>
+                    <div id="lottery-winners-list" class="flex-1 overflow-y-auto space-y-2 pr-1">
+                        <div class="text-xs text-slate-500 text-center py-8">暂无中奖记录</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 1. 背景图库（多语境高清主题图 + 渐变兜底） ====================
+        const artworkGallery = [
+            // 1. 新年烟花与庆典
+            {
+                keywords: ['烟花', '跨年', '庆', '派对', '嗨', '年会', '2027', '新年', '除夕', '元旦'],
+                url: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1400&q=80',
+                gradient: 'from-amber-900/40 via-slate-900 to-slate-950'
+            },
+            {
+                keywords: ['烟花', '跨年', '庆', '派对', '嗨', '年会', '2027', '新年'],
+                url: 'https://images.unsplash.com/photo-1467810563316-b5476525c0f9?auto=format&fit=crop&w=1400&q=80',
+                gradient: 'from-indigo-900/40 via-slate-900 to-slate-950'
+            },
+            {
+                keywords: ['烟花', '跨年', '庆', '派对', '灯', '喜'],
+                url: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1400&q=80',
+                gradient: 'from-red-900/40 via-slate-900 to-slate-950'
+            },
+            {
+                keywords: ['烟花', '庆', '快乐', '开心', '笑', '惊喜'],
+                url: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1400&q=80',
+                gradient: 'from-rose-900/35 via-slate-900 to-slate-950'
+            },
+            {
+                keywords: ['新年', '红', '福', '灯', '喜', '春'],
+                url: 'https://images.unsplash.com/photo-1548625361-195fe6142124?auto=format&fit=crop&w=1400&q=80',
+                gradient: 'from-red-950/50 via-slate-900 to-slate-950'
+            },
+            // 2. 暴富与财运（金光/璀璨/繁华都市）
+            {
+                keywords: ['财', '富', '金', '钱', '奖', '薪', '赚', '红利', '暴富', '钞票'],
+                url: 'https://images.unsplash.com/photo-1518186285589-2f7649de83e0?auto=format&fit=crop&w=1400&q=80',
+                gradient: 'from-amber-900/45 via-slate-900 to-slate-950'
+            },
+            {
+                keywords: ['财', '富', '金', '钱', '奖', '薪', '业绩', '大卖', '估值'],
+                url: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1400&q=80',
+                gradient: 'from-amber-950/45 via-slate-900 to-slate-950'
+            },
+            {
+                keywords: ['财', '富', '金', '钱', '暴富', '繁华', '长虹', '巅峰'],
+                url: 'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=1400&q=80',
+                gradient: 'from-yellow-900/40 via-slate-900 to-slate-950'
+            },
+            // 3. 科技、外企、零 BUG 与商业增长
+            {
+                keywords: ['BUG', '代码', '接口', 'API', '服务器', 'Tech', 'Integration', 'Data', 'Pipeline', '上线', '效率'],
+                url: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1400&q=80',
+                gradient: 'from-cyan-950/50 via-slate-900 to-slate-950'
+            },
+            {
+                keywords: ['BUG', '代码', '接口', 'API', 'Tech', '系统', '数字', '科技', '全球'],
+                url: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1400&q=80',
+                gradient: 'from-blue-950/50 via-slate-900 to-slate-950'
+            },
+            {
+                keywords: ['Boss', 'Leadership', 'Management', '公司', '业务', '项目', '客户', '事业', '团队', '协作'],
+                url: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1400&q=80',
+                gradient: 'from-slate-800/60 via-slate-900 to-slate-950'
+            },
+            {
+                keywords: ['团队', '伙伴', '并肩', '聚力', '共赢', '合作', '我们', '大家'],
+                url: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1400&q=80',
+                gradient: 'from-emerald-950/45 via-slate-900 to-slate-950'
+            },
+            // 4. 星辰大海、梦想与诗意远方
+            {
+                keywords: ['星', '银河', '夜空', '梦', '宇宙', '光', '未来', '璀璨'],
+                url: 'https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?auto=format&fit=crop&w=1400&q=80',
+                gradient: 'from-indigo-950/50 via-slate-900 to-slate-950'
+            },
+            {
+                keywords: ['山', '海', '远方', '奔赴', '风', '旅行', '度假', 'OOO', 'Leave', '假'],
+                url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1400&q=80',
+                gradient: 'from-sky-950/45 via-slate-900 to-slate-950'
+            },
+            {
+                keywords: ['山', '高', '巅峰', '乘风破浪', '长风', '前路', '蓝图'],
+                url: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1400&q=80',
+                gradient: 'from-slate-800/50 via-slate-900 to-slate-950'
+            },
+            {
+                keywords: ['诗', '花', '温柔', '春', '明月', '阳光', '清风', '美好'],
+                url: 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=1400&q=80',
+                gradient: 'from-pink-950/40 via-slate-900 to-slate-950'
+            },
+            // 5. 健康平安、治愈与生活幽默
+            {
+                keywords: ['健康', '平安', '安康', '睡', '枸杞', '体检', '生活', '温暖', '治愈', '松弛'],
+                url: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1400&q=80',
+                gradient: 'from-teal-950/45 via-slate-900 to-slate-950'
+            },
+            {
+                keywords: ['健康', '平安', '安康', '早睡', '年轻', '熬夜', '吃', '开心'],
+                url: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1400&q=80',
+                gradient: 'from-emerald-950/40 via-slate-900 to-slate-950'
+            },
+            {
+                keywords: ['灯火', '家', '团圆', '暖', '福', '好运', '锦鲤'],
+                url: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1400&q=80',
+                gradient: 'from-orange-950/45 via-slate-900 to-slate-950'
+            }
+        ];
+
+        // 根据祝福语语义自动匹配背景图（同主题内按文本哈希稳定分散，避免千篇一律）
+        function pickArtworkForPrompt(text) {
+            if (!text) return artworkGallery[0];
+            const matches = artworkGallery.filter(
+                item => Array.isArray(item.keywords) && item.keywords.some(k => text.toLowerCase().includes(k.toLowerCase()))
+            );
+            const pool = matches.length > 0 ? matches : artworkGallery;
+            let hash = 0;
+            for (let i = 0; i < text.length; i++) {
+                hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+            }
+            return pool[hash % pool.length];
+        }
+
+        // ==================== 2. 随机新年祝福语库 ====================
+        const randomWishPool = [
+            "祝大家 2027 财源滚滚，身体健康，万事胜意！",
+            "愿 2027 好运连连，升职加薪，钱包鼓鼓，快乐翻倍！",
+            "祝大家年终奖拿到手软，假期多到数不清！",
+            "新的一年，暴富暴美暴开心，八方来财挡不住！",
+            "愿 2027 正财偏财一起来，存款数字节节高！",
+            "新的一年零 BUG 上线，需求一次通过，早日下班！",
+            "2027 愿所有服务器永不宕机，所有接口毫秒级响应！",
+            "祝 Big Boss 和 Leadership Team 2027 带领我们乘风破浪，Business 一路长虹！",
+            "愿 Management 团队新的一年战略清晰，身心健康，天天开心没烦恼！",
+            "祝公司 2027 Tech-Integrated 方案大卖，全球客户点赞，估值翻倍！",
+            "祝各位伙伴龙马精神，乘风破浪，一起创造新巅峰！",
+            "2027 愿我们并肩作战，心往一处想，劲往一处使！",
+            "祝我们这个超棒的团队越来越强，越来越暖，越来越富！",
+            "祝大家平安喜乐，岁岁常欢愉，年年皆胜意！",
+            "烟花向星辰，所愿皆成真，2027 奔赴下一场山海！",
+            "2027 愿所有 Integration 接口零报错，API 响应快如闪电，Data Pipeline 稳如泰山！",
+            "祝大家新年 Annual Leave 全部休满，OOO 自动回复常开，开心去度假！",
+            "祝年轻人 2027 熬夜不脱发，吃宵夜不长胖，暴富又快乐！",
+            "愿年轻人们新的一年手机满电、WiFi满格、对象满眼是你、工资满到溢出！",
+            "祝中年朋友们 2027 保温杯里泡枸杞，体检报告全绿灯，兜里有钞票！",
+            "愿中年伙伴们新的一年腰不酸腿不痛，头发不掉血压不高，房贷早日清零！",
+            "祝公司 2027 业务版图再扩张，全球客户口碑爆棚，业绩再创新高！",
+            "祝愿公司新的一年稳健领跑行业，Tech-Integrated 解决方案赢得更多全球标杆项目！",
+            "祝各位老板和 Leadership 团队 2027 身体健康、运筹帷幄，带领我们再创辉煌！",
+            "感谢老板和公司过去一年的信任与支持，愿 2027 公司越办越好，全员共赢！",
+            "祝愿我们整个团队 2027 心往一处想、劲往一处使，交付次次满分，全员齐飞！",
+            "2027 愿公司基业长青、财源广进，愿每一位伙伴都能收获成长与丰厚回报！",
+            "祝整个团队新的一年协作丝滑如德芙，难题迎刃而解，一起冲向更高巅峰！",
+            "愿 2027 公司年年有突破、月月有喜报，祝老板笑口常开，祝大家钱包鼓鼓！",
+            "愿 2027 事事顺意，烦恼清零，快乐加满，惊喜不断！",
+            "祝大家 2027 抢票必中，抽奖必中，今晚必须抱走大奖！",
+            "愿 2027 清风伴明月，花开满前路，所见皆温柔！",
+            "2027 愿你披荆斩棘，乘风破浪，书写属于自己的高光时刻！",
+            "祝大家新的一年职场无内耗，合作超顺畅，升职不用等！",
+            "愿 2027 所有的跨部门协作都一拍即合，顺顺利利！",
+            "新的一年，愿你工作与生活完美平衡，既有前程也有自由！",
+            "祝大家 2027 远离焦虑，每天都能踏实睡个好觉！",
+            "2027 愿你所盼皆所期，所求皆所得，所遇皆所愿！",
+            "愿新的一年好事接二连三，好消息一个接着一个！",
+            "祝大家新的一年同心同行，聚力共赢，2027 一起冲鸭！"
+        ];
+
+        function getRandomWish() {
+            return randomWishPool[Math.floor(Math.random() * randomWishPool.length)];
+        }
+
+        // ==================== 3. 初始化 200 条模拟祝福数据 ====================
+        const mockNames = [
+            '林小星', '张大伟', '陈小悦', '王思远', '李佳琪', '赵明轩', '孙雨桐', '周子豪', '吴悠然', '郑嘉诚',
+            '冯梓涵', '陈浩然', '褚梦琪', '卫俊杰', '蒋欣怡', '沈逸飞', '韩雪凝', '杨泽宇', '朱琳琅', '秦天佑',
+            '尤若曦', '许文博', '何清雅', '吕博文', '施诗语', '张晨曦', '孔令狐', '曹宇轩', '严若琳', '华子墨',
+            '金美玲', '魏一鸣', '陶思琪', '姜明哲', '戚安琪', '谢星辰', '邹佳宁', '喻晓东', '柏子涵', '水清浅'
+        ];
+
+        function buildMockWishes(count = 200) {
+            const list = [];
+            for (let i = count; i >= 1; i--) {
+                const name = `${mockNames[(i - 1) % mockNames.length]}${i > mockNames.length ? Math.ceil(i / mockNames.length) : ''}`;
+                const wish = randomWishPool[(i - 1) % randomWishPool.length];
+                const hour = String(Math.floor((i - 1) / 60) % 24).padStart(2, '0');
+                const min = String((i - 1) % 60).padStart(2, '0');
+                list.push({
+                    id: i,
+                    name,
+                    avatar: `https://api.dicebear.com/9.x/avataaars/svg?seed=User${i}`,
+                    wish,
+                    time: `${hour}:${min}`
+                });
+            }
+            return list;
+        }
+
+        let wishList = buildMockWishes(200);
+        let lotteryWinners = [];
+        let isDrawing = false;
+        let currentPosterIndex = 0;
+        let posterAutoPlay = true;
+        let posterTimer = null;
+
+        // ==================== 4. 工具函数：编号、提示与弹幕 ====================
+        function formatCode(id) {
+            return `#${String(id).padStart(3, '0')}`;
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            if (!toast) return;
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2800);
+        }
+
+        function spawnDanmaku(item) {
+            const layer = document.getElementById('danmaku-layer');
+            if (!layer) return;
+            const el = document.createElement('div');
+            el.className = 'danmaku-item flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-950/85 border border-amber-400/50 text-amber-100 text-sm font-semibold shadow-lg';
+            el.style.top = `${Math.floor(Math.random() * 140)}px`;
+            el.style.animationDuration = `${9 + Math.random() * 4}s`;
+            el.textContent = `🏮 ${item.name}：${item.wish}`;
+            layer.appendChild(el);
+            el.addEventListener('animationend', () => el.remove());
+        }
+
+        // ==================== 5. 渲染祈福墙与右侧主图海报轮播 ====================
+        function renderPosterStage() {
+            if (!wishList.length) return;
+            const safeIdx = ((currentPosterIndex % wishList.length) + wishList.length) % wishList.length;
+            currentPosterIndex = safeIdx;
+            const item = wishList[safeIdx];
+            const art = pickArtworkForPrompt(item.wish);
+
+            const stage = document.getElementById('poster-stage');
+            const bgImg = document.getElementById('poster-bg-img');
+            if (stage) {
+                stage.className = `relative flex-1 min-h-[420px] sm:min-h-[500px] rounded-3xl border border-amber-500/35 bg-gradient-to-br ${art.gradient} p-6 sm:p-10 shadow-2xl overflow-hidden flex flex-col justify-between transition-all duration-700`;
+            }
+            if (bgImg && art.url) {
+                bgImg.src = art.url;
+            }
+            const codeEl = document.getElementById('poster-code');
+            const avatarEl = document.getElementById('poster-avatar');
+            const nameEl = document.getElementById('poster-name');
+            const timeEl = document.getElementById('poster-time');
+            const wishEl = document.getElementById('poster-wish');
+            const idxEl = document.getElementById('poster-index');
+            const totalEl = document.getElementById('poster-total');
+
+            if (codeEl) codeEl.textContent = formatCode(item.id);
+            if (avatarEl) avatarEl.src = item.avatar;
+            if (nameEl) nameEl.textContent = item.name;
+            if (timeEl) timeEl.textContent = `2027-01-01 ${item.time}`;
+            if (wishEl) wishEl.textContent = `“${item.wish}”`;
+            if (idxEl) idxEl.textContent = safeIdx + 1;
+            if (totalEl) totalEl.textContent = wishList.length;
+
+            // 高亮左侧当前选中的卡片
+            document.querySelectorAll('[data-wish-idx]').forEach(el => {
+                const isActive = Number(el.getAttribute('data-wish-idx')) === safeIdx;
+                el.classList.toggle('border-amber-400', isActive);
+                el.classList.toggle('bg-amber-500/15', isActive);
+                el.classList.toggle('border-amber-500/15', !isActive);
+                el.classList.toggle('bg-[#1a090d]/70', !isActive);
+            });
+        }
+
+        window.selectPoster = function (idx) {
+            currentPosterIndex = idx;
+            renderPosterStage();
+        };
+
+        window.nextPoster = function () {
+            if (!wishList.length) return;
+            currentPosterIndex = (currentPosterIndex + 1) % wishList.length;
+            renderPosterStage();
+        };
+
+        window.prevPoster = function () {
+            if (!wishList.length) return;
+            currentPosterIndex = (currentPosterIndex - 1 + wishList.length) % wishList.length;
+            renderPosterStage();
+        };
+
+        function startPosterCarousel() {
+            clearInterval(posterTimer);
+            if (!posterAutoPlay) return;
+            posterTimer = setInterval(() => {
+                window.nextPoster();
+            }, 3500);
+        }
+
+        window.togglePosterAutoPlay = function () {
+            posterAutoPlay = !posterAutoPlay;
+            const btn = document.getElementById('poster-toggle-btn');
+            const status = document.getElementById('poster-status');
+            if (btn) btn.textContent = posterAutoPlay ? '暂停轮播' : '继续轮播';
+            if (status) {
+                status.textContent = posterAutoPlay ? '自动轮播中' : '已暂停';
+                status.className = posterAutoPlay
+                    ? 'text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-full'
+                    : 'text-xs text-slate-300 bg-slate-800 border border-slate-700 px-2.5 py-1 rounded-full';
+            }
+            startPosterCarousel();
+        };
+
+        // 全屏纯享海报播放模式切换
+        window.togglePosterFullscreen = function () {
+            const entering = !document.body.classList.contains('poster-fullscreen');
+            document.body.classList.toggle('poster-fullscreen', entering);
+            const btn = document.getElementById('poster-fullscreen-btn');
+            if (btn) btn.textContent = entering ? '✕' : '⛶';
+
+            // 尝试同步调用浏览器原生全屏 API（兼容 iframe 或不支持的环境）
+            if (entering && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else if (!entering && document.fullscreenElement && document.exitFullscreen) {
+                document.exitFullscreen().catch(() => {});
+            }
+        };
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && document.body.classList.contains('poster-fullscreen')) {
+                window.togglePosterFullscreen();
+            }
+        });
+
+        document.addEventListener('fullscreenchange', () => {
+            if (!document.fullscreenElement && document.body.classList.contains('poster-fullscreen')) {
+                document.body.classList.remove('poster-fullscreen');
+                const btn = document.getElementById('poster-fullscreen-btn');
+                if (btn) btn.textContent = '⛶';
+            }
+        });
+
+        document.addEventListener('fullscreenchange', () => {
+            if (!document.fullscreenElement && document.body.classList.contains('poster-fullscreen')) {
+                document.body.classList.remove('poster-fullscreen');
+                const btn = document.getElementById('poster-fullscreen-btn');
+                if (btn) btn.textContent = '⛶ 全屏';
+            }
+        });
+
+        function renderWishWall() {
+            const grid = document.getElementById('wish-wall-grid');
+            const c1 = document.getElementById('participant-count');
+            const c2 = document.getElementById('participant-count-mobile');
+            if (c1) c1.textContent = wishList.length;
+            if (c2) c2.textContent = wishList.length;
+            if (!grid) return;
+
+            grid.innerHTML = wishList.map((item, idx) => {
+                const isActive = idx === currentPosterIndex;
+                return `
+                    <article data-wish-idx="${idx}" onclick="window.selectPoster(${idx})" class="cursor-pointer rounded-2xl border ${isActive ? 'border-amber-400 bg-amber-500/15 shadow-[0_0_18px_rgba(245,158,11,0.18)]' : 'border-amber-500/15 bg-[#1a090d]/70'} p-3.5 hover:border-amber-400/50 hover:bg-red-950/35 transition flex flex-col gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <img src="${item.avatar}" alt="${item.name}" class="w-8 h-8 rounded-full bg-[#2b0f14] border border-amber-400/40 shrink-0">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-baseline gap-1.5 min-w-0">
+                                    <span class="text-sm font-bold text-amber-50 truncate">${item.name}</span>
+                                    <span class="text-[11px] font-mono text-amber-200/45 shrink-0">${formatCode(item.id)}</span>
+                                </div>
+                                <div class="text-[11px] text-amber-200/50">${item.time}</div>
+                            </div>
+                        </div>
+                        <p class="text-xs text-amber-50/80 leading-relaxed line-clamp-2">${item.wish}</p>
+                    </article>
+                `;
+            }).join('');
+
+            renderPosterStage();
+        }
+
+        function addWishItem(name, wish, avatarSeed) {
+            const nextId = wishList.length ? Math.max(...wishList.map(w => w.id)) + 1 : 1;
+            const now = new Date();
+            const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            const item = {
+                id: nextId,
+                name: (name || '匿名伙伴').trim(),
+                avatar: `https://api.dicebear.com/9.x/avataaars/svg?seed=${encodeURIComponent(avatarSeed || name || nextId)}`,
+                wish: (wish || getRandomWish()).trim(),
+                time
+            };
+            wishList.unshift(item);
+            currentPosterIndex = 0; // 新提交的祝福立即在右侧主海报展示
+            renderWishWall();
+            spawnDanmaku(item); // 只飘 1 条弹幕
+            showToast(`✅ 祝福上墙成功！编号 ${formatCode(item.id)}`);
+            return item;
+        }
+
+        // ==================== 6. 二维码与扫码弹窗 ====================
+        function getMobileUrl() {
+            const url = new URL(window.location.href);
+            url.searchParams.set('mode', 'mobile');
+            return url.toString();
+        }
+
+        function renderQRCodes() {
+            const sideEl = document.getElementById('side-qrcode');
+            const cornerEl = document.getElementById('poster-corner-qrcode');
+            const modalEl = document.getElementById('real-qrcode');
+            const targetUrl = getMobileUrl();
+            if (typeof QRCode !== 'undefined') {
+                if (sideEl && !sideEl.hasChildNodes()) {
+                    new QRCode(sideEl, { text: targetUrl, width: 48, height: 48 });
+                }
+                if (cornerEl && !cornerEl.hasChildNodes()) {
+                    new QRCode(cornerEl, { text: targetUrl, width: 52, height: 52 });
+                }
+                if (modalEl && !modalEl.hasChildNodes()) {
+                    new QRCode(modalEl, { text: targetUrl, width: 180, height: 180 });
+                }
+            }
+        }
+
+        window.quickFillWish = function (text) {
+            const input = document.getElementById('quick-wish');
+            if (input) {
+                input.value = text;
+                input.focus();
+            }
+        };
+
+        window.submitQuickWish = function () {
+            const name = document.getElementById('quick-name')?.value || '微信好友';
+            const wishInput = document.getElementById('quick-wish');
+            const wish = wishInput?.value.trim() || getRandomWish();
+            addWishItem(name, wish, name + Math.floor(Math.random() * 100));
+            if (wishInput) wishInput.value = '';
+        };
+
+        window.openQrModal = function () {
+            const modal = document.getElementById('qr-modal');
+            if (!modal) return;
+            window.rollModalWish();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            renderQRCodes();
+        };
+
+        window.closeQrModal = function () {
+            const modal = document.getElementById('qr-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.submitFromModal = function () {
+            const name = mockNames[Math.floor(Math.random() * mockNames.length)] || '现场伙伴';
+            const avatar = `Guest${Date.now()}${Math.floor(Math.random() * 1000)}`;
+            const wish = document.getElementById('modal-wish')?.value || getRandomWish();
+            addWishItem(name, wish, avatar);
+            window.closeQrModal();
+        };
+
+        // ==================== 7. 手机端防重复提交逻辑 ====================
+        const MOBILE_SUBMIT_KEY = 'wish_wall_2027_submitted';
+
+        window.rollMobileWish = function () {
+            const el = document.getElementById('m-wish');
+            if (el) el.value = getRandomWish();
+        };
+
+        window.rollModalWish = function () {
+            const el = document.getElementById('modal-wish');
+            if (el) el.value = getRandomWish();
+        };
+
+        function applyMobileLockIfNeeded() {
+            const isSubmitted = localStorage.getItem(MOBILE_SUBMIT_KEY) === '1';
+            if (isSubmitted) {
+                document.getElementById('mobile-lock-banner')?.classList.remove('hidden');
+                const btn = document.getElementById('m-submit-btn');
+                const nameInput = document.getElementById('m-name');
+                const wishInput = document.getElementById('m-wish');
+                if (btn) { btn.disabled = true; btn.textContent = '已提交（每人限一次）'; }
+                if (nameInput) nameInput.disabled = true;
+                if (wishInput) wishInput.disabled = true;
+            }
+        }
+
+        window.submitFromMobile = function () {
+            if (localStorage.getItem(MOBILE_SUBMIT_KEY) === '1') {
+                showToast('您已提交过祝福，每人仅限参与一次抽奖');
+                return;
+            }
+            const name = document.getElementById('m-name')?.value.trim() || '微信好友';
+            const wish = document.getElementById('m-wish')?.value.trim() || getRandomWish();
+            localStorage.setItem(MOBILE_SUBMIT_KEY, '1');
+            addWishItem(name, wish, 'Wish' + Math.floor(Math.random() * 999));
+            applyMobileLockIfNeeded();
+        };
+
+        // ==================== 8. 10秒自动倒计时大屏抽奖 ====================
+        window.openLotteryModal = function () {
+            const modal = document.getElementById('lottery-modal');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeLotteryModal = function () {
+            if (isDrawing) {
+                showToast('正在开奖倒计时中，请等待自动停止');
+                return;
+            }
+            const modal = document.getElementById('lottery-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        function renderLotteryWinners() {
+            const listEl = document.getElementById('lottery-winners-list');
+            const countEl = document.getElementById('winner-count');
+            if (countEl) countEl.textContent = lotteryWinners.length;
+            if (!listEl) return;
+
+            if (lotteryWinners.length === 0) {
+                listEl.innerHTML = '<div class="text-xs text-slate-500 text-center py-8">暂无中奖记录</div>';
+                return;
+            }
+            listEl.innerHTML = lotteryWinners.map(w => `
+                <div class="rounded-xl border border-amber-500/25 bg-slate-950/80 p-2.5 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <img src="${w.avatar}" alt="${w.name}" class="w-8 h-8 rounded-full bg-slate-800 shrink-0">
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-white truncate">${formatCode(w.id)} ${w.name}</div>
+                            <div class="text-[11px] text-amber-300">${w.prize}</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        window.clearLotteryWinners = function () {
+            if (isDrawing) return;
+            lotteryWinners = [];
+            renderLotteryWinners();
+            showToast('已清空中奖名单');
+        };
+
+        function updateLotteryStage(item, prizeLabel, isWinner = false) {
+            const stage = document.getElementById('lottery-stage');
+            const badge = document.getElementById('lottery-badge');
+            const avatar = document.getElementById('lottery-avatar');
+            const code = document.getElementById('lottery-code');
+            const name = document.getElementById('lottery-name');
+            const wish = document.getElementById('lottery-wish');
+
+            if (stage) stage.classList.toggle('winner-active', isWinner);
+            if (badge) badge.textContent = prizeLabel;
+            if (avatar) avatar.src = item.avatar;
+            if (code) code.textContent = formatCode(item.id);
+            if (name) name.textContent = item.name;
+            if (wish) wish.textContent = item.wish;
+        }
+
+        window.toggleLotteryDraw = function () {
+            if (isDrawing) return;
+            const exclude = document.getElementById('lottery-exclude')?.checked;
+            const prize = document.getElementById('lottery-prize')?.value || '三等奖';
+            const wonIds = new Set(lotteryWinners.map(w => w.id));
+            const pool = exclude ? wishList.filter(w => !wonIds.has(w.id)) : [...wishList];
+
+            if (pool.length === 0) {
+                showToast('抽奖池已空，请取消“排除已中奖”或清空重抽');
+                return;
+            }
+
+            isDrawing = true;
+            const btn = document.getElementById('lottery-draw-btn');
+            if (btn) btn.disabled = true;
+
+            let remaining = 10;
+            let currentPick = pool[Math.floor(Math.random() * pool.length)];
+
+            const updateBtn = () => {
+                if (btn) btn.textContent = remaining > 3 ? `⏳ 正在高速滚动... ${remaining}s` : `🔥 即将开奖！ ${remaining}s`;
+            };
+            updateBtn();
+
+            let rollingTimer = null;
+            const startRolling = (speedMs) => {
+                clearInterval(rollingTimer);
+                rollingTimer = setInterval(() => {
+                    currentPick = pool[Math.floor(Math.random() * pool.length)];
+                    updateLotteryStage(currentPick, `${prize} · 开奖倒计时 ${remaining}s`, false);
+                }, speedMs);
+            };
+
+            startRolling(60); // 前 7 秒高速滚动
+
+            const countdownTimer = setInterval(() => {
+                remaining -= 1;
+                if (remaining === 3) {
+                    startRolling(220); // 最后 3 秒减速悬念
+                }
+                if (remaining > 0) {
+                    updateBtn();
+                } else {
+                    clearInterval(countdownTimer);
+                    clearInterval(rollingTimer);
+                    isDrawing = false;
+
+                    // 自动定格中奖
+                    lotteryWinners.unshift({ ...currentPick, prize });
+                    updateLotteryStage(currentPick, `🎉 恭喜获得 ${prize}！`, true);
+                    renderLotteryWinners();
+                    showToast(`🎊 恭喜 ${formatCode(currentPick.id)} ${currentPick.name} 获得 ${prize}！`);
+
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.textContent = '🚀 开始抽奖（10s 自动停）';
+                    }
+                }
+            }, 1000);
+        };
+
+        // ==================== 9. 启动初始化 ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('mode') === 'mobile') {
+                document.getElementById('desktop-view')?.classList.add('hidden');
+                const mv = document.getElementById('mobile-view');
+                if (mv) { mv.classList.remove('hidden'); mv.classList.add('flex'); }
+                window.rollMobileWish();
+                applyMobileLockIfNeeded();
+            } else {
+                renderWishWall();
+                renderLotteryWinners();
+                renderQRCodes();
+                startPosterCarousel();
+            }
+        });
+    </script>
+</body>
+</html>
